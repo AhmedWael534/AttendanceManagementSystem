@@ -1,0 +1,19 @@
+services:
+  web:
+    build: 
+      context: .
+      dockerfile: AttendanceManagementSystem/Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Finovate@2026!
+    ports:
+      - "1433:1433"

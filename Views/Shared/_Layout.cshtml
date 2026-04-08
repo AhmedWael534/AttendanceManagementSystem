@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Finovate Attendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    
+    <style>
+        /* CSS Variables for Dark/Light Mode & Finovate Branding */
+        :root {
+            --bg-body: #f4f7f6;
+            --bg-card: #ffffff;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --border-color: #e9ecef;
+            
+            /* Finovate Palette */
+            --fin-navy: #0f3b5e;
+            --fin-primary: #2370ad;
+            --fin-info: #4faee0;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #f8f9fa;
+            --text-muted: #adb5bd;
+            --border-color: #333333;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        main { flex: 1; }
+
+        /* Card Styling */
+        .card {
+            background-color: var(--bg-card) !important;
+            border-color: transparent !important;
+            color: var(--text-main) !important;
+            border-radius: 16px !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+        }
+        .shadow-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .shadow-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12) !important;
+        }
+        .card-header { border-radius: 16px 16px 0 0 !important; border-bottom: none !important; }
+
+        /* Table Styling for Dark Mode */
+        [data-theme="dark"] .table { color: var(--text-main) !important; border-color: #444 !important; }
+        [data-theme="dark"] .table-hover tbody tr:hover { background-color: rgba(255,255,255,0.05) !important; }
+        [data-theme="dark"] .table-light, [data-theme="dark"] .table-light th, [data-theme="dark"] .table-light td { background-color: #2b2b2b !important; color: #fff !important; border-color: #444 !important; }
+        [data-theme="dark"] tbody tr td { background-color: transparent !important; color: #f8f9fa !important; border-color: #444 !important; }
+        [data-theme="dark"] tfoot, [data-theme="dark"] tfoot td, [data-theme="dark"] tfoot tr { background-color: #2b2b2b !important; color: #f8f9fa !important; border-color: #444 !important; }
+
+        /* Profile Tabs Fix (Works in both modes) */
+        .card-header-tabs .nav-link.active { color: #000 !important; font-weight: bold; }
+        .card-header-tabs .nav-link:not(.active) { color: #fff !important; }
+        [data-theme="dark"] .card-header-tabs .nav-link.active { color: #fff !important; background-color: #2b2b2b !important; border-bottom-color: transparent !important; }
+
+        /* Custom Finovate Colors */
+        .bg-dark, .navbar-dark { background-color: var(--fin-navy) !important; }
+        .bg-primary { background-color: var(--fin-primary) !important; }
+        .btn-primary { background-color: var(--fin-primary) !important; border-color: var(--fin-primary) !important; color: white !important;}
+        .btn-primary:hover { background-color: var(--fin-navy) !important; }
+        .bg-info { background-color: var(--fin-info) !important; }
+        
+        .glass-nav {
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            background: linear-gradient(120deg, rgba(8, 38, 66, 0.94), rgba(23, 112, 173, 0.9)) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .premium-timer-card {
+            box-shadow: 0 8px 18px rgba(15, 59, 94, 0.08) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .premium-timer-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(15, 59, 94, 0.14) !important;
+        }
+
+        /* Dark Mode Overrides for Hardcoded Bootstrap Classes */
+        [data-theme="dark"] body { color: #f8f9fa !important; }
+        [data-theme="dark"] .table { color: #f8f9fa !important; }
+        [data-theme="dark"] .text-muted { color: #adb5bd !important; }
+        [data-theme="dark"] .text-dark { color: #f8f9fa !important; }
+        [data-theme="dark"] .card {
+            background-color: #1f1f1f !important;
+            color: #f8f9fa !important;
+            border: 1px solid #3a3a3a !important;
+        }
+        [data-theme="dark"] .card .text-muted { color: #c0c6cc !important; }
+        [data-theme="dark"] .card-header { border-bottom: 1px solid #444 !important; }
+        [data-theme="dark"] .modal-body { color: #f8f9fa !important; }
+        [data-theme="dark"] .dropdown-menu { background-color: #1e1e1e !important; border: 1px solid #444 !important; }
+        [data-theme="dark"] .dropdown-item { color: #f8f9fa !important; }
+        [data-theme="dark"] .dropdown-item:hover { background-color: #333 !important; }
+        [data-theme="dark"] .bg-light { background-color: #2b2b2b !important; color: #f8f9fa !important; border-color: #444 !important; }
+        [data-theme="dark"] .text-success { color: #5cb85c !important; }
+        [data-theme="dark"] .text-warning { color: #f0ad4e !important; }
+        [data-theme="dark"] .text-secondary { color: #ced4da !important; }
+        [data-theme="dark"] .nav-tabs .nav-link { color: #adb5bd !important; } 
+        [data-theme="dark"] .nav-tabs .nav-link.active { color: #f8f9fa !important; background-color: #2b2b2b !important; border-color: #444 !important; }
+        [data-theme="dark"] .form-control,
+        [data-theme="dark"] .form-select,
+        [data-theme="dark"] textarea {
+            background-color: #1e1e1e !important; 
+            color: #fff !important; 
+            border: 1px solid #555 !important; 
+        }
+        [data-theme="dark"] .form-control::placeholder,
+        [data-theme="dark"] textarea::placeholder { color: #888 !important; }
+        [data-theme="dark"] .list-group-item { 
+            background-color: var(--bg-card) !important; 
+            color: var(--text-main) !important; 
+            border-color: var(--border-color) !important; 
+        }
+        [data-theme="dark"] .modal-content { 
+            background-color: var(--bg-card) !important; 
+            color: var(--text-main) !important; 
+            border-color: var(--border-color) !important; 
+        }
+        [data-theme="dark"] .alert-warning {
+            background-color: #5c4109 !important;
+            color: #ffda6a !important;
+            border-color: #7a570c !important;
+        } 
+        [data-theme="dark"] .accordion-button,
+        [data-theme="dark"] .accordion-collapse,
+        [data-theme="dark"] .accordion-body {
+            background-color: #1e1e1e !important;
+            color: #f8f9fa !important;
+            border-color: #444 !important;
+        }
+        [data-theme="dark"] .accordion-button:not(.collapsed) {
+            background-color: #2b2b2b !important;
+            color: #f8f9fa !important;
+        }
+        [data-theme="dark"] .accordion-button::after {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark glass-nav shadow-sm sticky-top">
+            <div class="container-fluid">
+                <a class="navbar-brand ps-4 py-2" href="/">
+                    <img src="/images/image_1.png" alt="FINOVATE Logo" style="height: 65px;" />
+                </a>
+                <div class="d-flex align-items-center gap-3 ms-auto pe-4">
+                    <button id="themeToggleBtn" class="btn btn-outline-light rounded-circle" title="Toggle Dark Mode">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+
+                    <a id="adminPanelBtn" href="/Home/AdminDashboard" class="btn btn-warning text-dark d-none fw-bold">
+                        <i class="fa-solid fa-shield-halved"></i> Admin Panel
+                    </a>
+
+                    <div id="notificationDropdown" class="dropdown d-none">
+                        <button class="btn btn-outline-light rounded-circle position-relative dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border: none;">
+                            <i class="fa-regular fa-bell fs-5"></i>
+                            <span id="pendingTasksBadge" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none" style="width: 12px; height: 12px;"></span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" id="notificationList" style="min-width: 250px; max-height: 300px; overflow-y: auto;">
+                            <li><span class="dropdown-item text-muted text-center pt-2 pb-2">No pending tasks</span></li>
+                        </ul>
+                    </div>
+
+                    <a id="homeBtn" href="/Home/Dashboard" class="btn btn-outline-light d-none" title="Home">
+                        <i class="fa-solid fa-house"></i>
+                    </a>
+                    
+                    <a id="settingsBtn" href="/Home/Profile" class="btn btn-info text-white d-none">
+                        <i class="fa-solid fa-user-gear"></i> Profile
+                    </a>
+                    <button id="logoutBtn" class="btn btn-outline-light d-none" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid px-4 px-lg-5 mt-4 flex-grow-1">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer mt-auto py-3 bg-dark text-white border-top border-secondary">
+        <div class="container text-center">
+            <p class="mb-0 small fw-light">&copy; 2026 Finovate Innovative Solutions. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Dark Mode Logic
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const htmlElement = document.documentElement;
+        
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        htmlElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            if(theme === 'dark') {
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+            } else {
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
+            }
+        }
+
+        // Auth Logic
+        function checkAuth() {
+            const token = localStorage.getItem('jwtToken');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const adminPanelBtn = document.getElementById('adminPanelBtn');
+            const homeBtn = document.getElementById('homeBtn');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+
+            if (token) {
+                if(logoutBtn) logoutBtn.classList.remove('d-none');
+                if(settingsBtn) settingsBtn.classList.remove('d-none');
+
+                const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                const role = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+
+                if (role === 'Admin' || role === 'Manager') {
+                    if(adminPanelBtn) adminPanelBtn.classList.add('d-none');
+                    if(homeBtn) {
+                        homeBtn.classList.remove('d-none');
+                        homeBtn.setAttribute('style', 'display: inline-block !important;');
+                        homeBtn.href = '/Home/AdminDashboard';
+                    }
+                    if(notificationDropdown) notificationDropdown.classList.add('d-none');
+
+                    if (window.location.pathname.toLowerCase() === '/home/dashboard') {
+                        window.location.href = '/Home/AdminDashboard';
+                    }
+                } else {
+                    if(homeBtn) {
+                        homeBtn.classList.remove('d-none');
+                        homeBtn.href = '/Home/Dashboard';
+                    }
+                    if(notificationDropdown) notificationDropdown.classList.remove('d-none');
+                }
+            } else {
+                if(logoutBtn) logoutBtn.classList.add('d-none');
+                if(settingsBtn) settingsBtn.classList.add('d-none');
+                if(adminPanelBtn) adminPanelBtn.classList.add('d-none');
+                if(homeBtn) homeBtn.classList.add('d-none');
+                if(notificationDropdown) notificationDropdown.classList.add('d-none');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('jwtToken');
+            window.location.href = '@Url.Action("Index", "Home")';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+
+            const token = localStorage.getItem('jwtToken');
+            if (token) {
+                try {
+                    const payloadBase64 = token.split('.')[1];
+                    const decodedJson = atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'));
+                    const payload = JSON.parse(decodedJson);
+                    const role = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+                    if (role !== 'Admin' && role !== 'Manager') {
+                        const bell = document.getElementById('notificationDropdown');
+                        if (bell) bell.classList.remove('d-none');
+
+                        fetch('/api/Todo/MyTasks', { headers: { 'Authorization': `Bearer ${token}` } })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data && Array.isArray(data)) {
+                                const pendingTasks = data.filter(t => t.status === 'Pending');
+                                const badge = document.getElementById('pendingTasksBadge');
+                                const list = document.getElementById('notificationList');
+
+                                if (list) {
+                                    list.innerHTML = '';
+                                    if (pendingTasks.length > 0) {
+                                        if (badge) badge.classList.remove('d-none');
+                                        pendingTasks.forEach(task => {
+                                            const li = document.createElement('li');
+                                            li.innerHTML = `<a class="dropdown-item text-wrap border-bottom py-2" href="#" onclick="if(window.openTaskModal) window.openTaskModal('${task.id}'); else window.location.href='/Home/Dashboard'; return false;">
+                                                <i class="fa-solid fa-clock text-warning me-2"></i>${task.taskDescription}
+                                            </a>`;
+                                            list.appendChild(li);
+                                        });
+                                    } else {
+                                        if (badge) badge.classList.add('d-none');
+                                        list.innerHTML = '<li><span class="dropdown-item text-muted text-center py-3">No pending tasks</span></li>';
+                                    }
+                                }
+                            }
+                        }).catch(e => console.error(e)); 
+                    }
+                } catch(e) {}
+            }
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

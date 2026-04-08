@@ -1,0 +1,320 @@
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white text-center rounded-top">
+                <h4 class="mb-0">System Login</h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="loginAlert" class="alert alert-danger d-none" role="alert"></div>
+                
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Email</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+                            <input type="email" class="form-control" id="username" required placeholder="Enter your company email">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                            <input type="password" class="form-control" id="password" required placeholder="Enter password">
+                            <button class="input-group-text toggle-password-login" type="button" data-target="password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="text-end mt-1">
+                            <a href="#" class="text-decoration-none small" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">Forgot Password?</a>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" id="loginBtn">
+                        <span id="loginSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        Login
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Forgot Password Modal -->
+<div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-labelledby="forgotPasswordModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title" id="forgotPasswordModalLabel"><i class="fa-solid fa-unlock-keyhole"></i> Reset Password</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="forgotPasswordForm">
+            <div id="fpAlert" class="alert d-none" role="alert"></div>
+
+            <!-- Step 1: Send Code -->
+            <div id="fpStep1">
+                <p class="text-muted small">Enter your email address to receive a verification code.</p>
+                <div class="mb-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="fpEmail" placeholder="Enter your email" required>
+                </div>
+                <button type="button" class="btn btn-primary w-100" id="fpSendCodeBtn" onclick="sendVerificationCode()">
+                    <span id="fpSendCodeSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    Send Code
+                </button>
+            </div>
+
+            <!-- Step 2: Reset Password -->
+            <div id="fpStep2" class="d-none">
+                <p class="text-muted small">Enter the 6-digit code sent to your email and your new password.</p>
+                <div class="mb-3">
+                    <label class="form-label">Verification Code</label>
+                    <input type="text" class="form-control" id="fpCode" placeholder="Enter 6-digit code">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">New Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="fpNewPassword" placeholder="Enter new password">
+                        <button class="input-group-text toggle-password-login" type="button" data-target="fpNewPassword">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirm New Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="fpConfirmNewPassword" placeholder="Confirm new password">
+                        <button class="input-group-text toggle-password-login" type="button" data-target="fpConfirmNewPassword">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success w-100" id="fpResetBtn">
+                    <span id="fpResetSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    Reset Password
+                </button>
+            </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Check if already logged in
+            if (localStorage.getItem('jwtToken')) {
+                window.location.href = '@Url.Action("Dashboard", "Home")';
+                return;
+            }
+
+            const loginForm = document.getElementById("loginForm");
+            const loginAlert = document.getElementById("loginAlert");
+            const loginBtn = document.getElementById("loginBtn");
+            const loginSpinner = document.getElementById("loginSpinner");
+
+            loginForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                
+                // Reset UI
+                loginAlert.classList.add("d-none");
+                loginBtn.disabled = true;
+                loginSpinner.classList.remove("d-none");
+
+                const username = document.getElementById("username").value.trim();
+                const password = document.getElementById("password").value;
+
+                fetch('/api/Auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.message || 'Invalid credentials'); })
+                            .catch(() => { throw new Error('Invalid credentials'); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data && data.token) {
+                        localStorage.setItem('jwtToken', data.token);
+                        try {
+                            const payloadBase64 = data.token.split('.')[1];
+                            const decodedJson = atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'));
+                            const payload = JSON.parse(decodedJson);
+                            const role = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+                            
+                            // Admin and Manager go to AdminDashboard, others go to Dashboard
+                            if (role === 'Admin' || role === 'Manager') {
+                                window.location.href = '/Home/AdminDashboard';
+                            } else {
+                                window.location.href = '/Home/Dashboard';
+                            }
+                        } catch(e) {
+                            window.location.href = '/Home/Dashboard';
+                        }
+                    }
+                })
+                .catch(error => {
+                    loginAlert.textContent = error.message;
+                    loginAlert.classList.remove('d-none');
+                })
+                .finally(() => {
+                    loginBtn.disabled = false;
+                    loginSpinner.classList.add("d-none");
+                });
+            });
+
+            // Toggle Password Visibility
+            function setupPasswordToggles() {
+                document.querySelectorAll('.toggle-password-login').forEach(button => {
+                    // Remove existing listeners to prevent duplicates if called multiple times
+                    const newBtn = button.cloneNode(true);
+                    button.parentNode.replaceChild(newBtn, button);
+
+                    newBtn.addEventListener('click', function() {
+                        const targetId = this.getAttribute('data-target');
+                        const input = document.getElementById(targetId);
+                        const icon = this.querySelector('i');
+
+                        if (input.type === 'password') {
+                            input.type = 'text';
+                            icon.classList.remove('fa-eye');
+                            icon.classList.add('fa-eye-slash');
+                        } else {
+                            input.type = 'password';
+                            icon.classList.remove('fa-eye-slash');
+                            icon.classList.add('fa-eye');
+                        }
+                    });
+                });
+            }
+            setupPasswordToggles();
+
+            const forgotPasswordForm = document.getElementById("forgotPasswordForm");
+            if(forgotPasswordForm) {
+                forgotPasswordForm.addEventListener("submit", async function(e) {
+                    e.preventDefault();
+                    if (!document.getElementById('fpStep2').classList.contains('d-none')) {
+                        await resetPassword();
+                    }
+                });
+            }
+        });
+
+        // Forgot Password Logic
+        async function sendVerificationCode() {
+            const email = document.getElementById('fpEmail').value.trim();
+            if (!email) return;
+
+            const btn = document.getElementById('fpSendCodeBtn');
+            const spinner = document.getElementById('fpSendCodeSpinner');
+            const alertBox = document.getElementById('fpAlert');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            alertBox.classList.add('d-none');
+
+            try {
+                const response = await fetch('/api/Auth/SendVerificationCode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('fpStep1').classList.add('d-none');
+                    document.getElementById('fpStep2').classList.remove('d-none');
+                    alertBox.textContent = data.message;
+                    alertBox.className = 'alert alert-success mt-2 mb-0 rounded-bottom-0 rounded-top';
+                    alertBox.classList.remove('d-none');
+                } else {
+                    alertBox.textContent = data.message || 'Failed to send code.';
+                    alertBox.className = 'alert alert-danger mt-2 mb-0 rounded-bottom-0 rounded-top';
+                    alertBox.classList.remove('d-none');
+                }
+            } catch (err) {
+                alertBox.textContent = 'Network error.';
+                alertBox.className = 'alert alert-danger mt-2 mb-0 rounded-bottom-0 rounded-top';
+                alertBox.classList.remove('d-none');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        }
+
+        async function resetPassword() {
+            const email = document.getElementById('fpEmail').value.trim();
+            const code = document.getElementById('fpCode').value.trim();
+            const newPassword = document.getElementById('fpNewPassword').value.trim();
+            const confirmNewPassword = document.getElementById('fpConfirmNewPassword').value.trim();
+
+            const fpAlertBox = document.getElementById('fpAlert');
+
+            if (!code || !newPassword || !confirmNewPassword) return;
+
+            if (newPassword !== confirmNewPassword) {
+                fpAlertBox.textContent = 'Passwords do not match.';
+                fpAlertBox.className = 'alert alert-danger mt-2 mb-0 rounded-bottom-0 rounded-top';
+                fpAlertBox.classList.remove('d-none');
+                return;
+            }
+
+            const btn = document.getElementById('fpResetBtn');
+            const spinner = document.getElementById('fpResetSpinner');
+            const mainAlertBox = document.getElementById('loginAlert');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            fpAlertBox.classList.add('d-none');
+
+            try {
+                const response = await fetch('/api/Auth/ResetPassword', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, code, newPassword, confirmNewPassword })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const modalEl = document.getElementById('forgotPasswordModal');
+                    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                    modalInstance.hide();
+
+                    // Reset modal state
+                    document.getElementById('fpStep1').classList.remove('d-none');
+                    document.getElementById('fpStep2').classList.add('d-none');
+                    document.getElementById('fpEmail').value = '';
+                    document.getElementById('fpCode').value = '';
+                    document.getElementById('fpNewPassword').value = '';
+                    document.getElementById('fpConfirmNewPassword').value = '';
+
+                    mainAlertBox.textContent = data.message || 'Password reset successfully. You can now log in.';
+                    mainAlertBox.className = 'alert alert-success';
+                    mainAlertBox.classList.remove('d-none');
+                } else {
+                    fpAlertBox.textContent = data.message || 'Failed to reset password.';
+                    fpAlertBox.className = 'alert alert-danger mt-2 mb-0 rounded-bottom-0 rounded-top';
+                    fpAlertBox.classList.remove('d-none');
+                }
+            } catch (err) {
+                fpAlertBox.textContent = 'Network error.';
+                fpAlertBox.className = 'alert alert-danger mt-2 mb-0 rounded-bottom-0 rounded-top';
+                fpAlertBox.classList.remove('d-none');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        }
+    </script>
+}

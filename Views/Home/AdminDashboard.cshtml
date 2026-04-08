@@ -1,0 +1,1162 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="fa-solid fa-shield-halved text-primary"></i> Admin Dashboard</h2>
+        <div>
+            <button class="btn btn-primary px-4 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="fa-solid fa-user-plus"></i> Add Employee</button>
+        </div>
+    </div>
+
+    <div id="userManagementSection" class="card shadow-lg border-0 mb-4 d-none">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0"><i class="fa-solid fa-users-gear"></i> User Management</h5>
+        </div>
+        <div class="card-body p-4">
+            <div id="userMgmtAlert" class="alert d-none" role="alert"></div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Search User</label>
+                <select id="userManagementSelect" class="form-select"></select>
+            </div>
+
+            <div id="manageUserCard" class="card shadow-sm mt-3 d-none">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Full Name</label>
+                            <input type="text" id="manageUserFullName" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Email</label>
+                            <input type="text" id="manageUserEmail" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Role</label>
+                            <select id="manageUserRole" class="form-select">
+                                <option value="Employee">Employee</option>
+                                <option value="Admin">Admin</option>
+                                <option value="SuperAdmin">SuperAdmin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <button id="manageUserSaveBtn" class="btn btn-primary fw-bold" onclick="saveSelectedUserRole()">Save Role</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Force Attendance -->
+    <div class="card shadow-lg border-0 mb-4 h-100">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0"><i class="fa-solid fa-user-clock"></i> Force Attendance & Detail Editor</h5>
+        </div>
+        <div class="card-body p-4">
+            <div id="forceAlert" class="alert d-none" role="alert"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">Target User</label>
+                    <select class="form-select" id="forceUserSelect">
+                        <option value="">Select a user...</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">Date</label>
+                    <input type="date" class="form-control" id="forceDateSelect">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-outline-danger w-100 fw-bold" onclick="loadForceAttendance()"><i class="fa-solid fa-search"></i> Load Data</button>
+                </div>
+            </div>
+            
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Type</th>
+                            <th>Time/Duration</th>
+                            <th>Details</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="forceTableBody">
+                        <tr><td colspan="4" class="text-center text-muted">Select a user and date to load records.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <hr />
+            <h6 class="fw-bold mb-3">Quick Force Actions (For the Selected User Today)</h6>
+            <div class="d-flex flex-wrap gap-2">
+                <button id="btnForceClockIn" class="btn btn-outline-success fw-bold" onclick="triggerForceAction('ForceClockIn')">Clock In</button>
+                <button id="btnForceClockOut" class="btn btn-outline-danger fw-bold" onclick="triggerForceAction('ForceCheckOut')">Clock Out</button>
+                <button id="btnForceStartBreak" class="btn btn-outline-warning fw-bold" onclick="triggerForceAction('ForceStartBreak')">Start Break</button>
+                <button id="btnForceEndBreak" class="btn btn-outline-primary fw-bold" onclick="triggerForceAction('ForceEndBreak')">End Break</button>
+                <button class="btn btn-outline-info fw-bold" onclick="triggerForceAction('ForceReopenShift')"><i class="fa-solid fa-rotate-left"></i> Re-open Shift</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Advanced Filters -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fa-solid fa-filter"></i> Advanced Filters & Reports</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div id="adminAlert" class="alert d-none" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Select Employees</label>
+                            <select multiple class="form-select" id="adminEmployeeSearchFilterSelect" style="width: 100%;">
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Quick Ranges</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setQuickRange('today')">Today</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setQuickRange('week')">This Week</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setQuickRange('month')">This Month</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setQuickRange('quarter')">Last 3 Mos</button>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <input type="date" class="form-control form-control-sm" id="adminStartDate">
+                                </div>
+                                <div class="col-6">
+                                    <input type="date" class="form-control form-control-sm" id="adminEndDate">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label fw-bold">Day of Week</label>
+                                    <select class="form-select form-select-sm" id="filterDayOfWeek">
+                                        <option value="">All Days</option>
+                                        <option value="0">Sunday</option>
+                                        <option value="1">Monday</option>
+                                        <option value="2">Tuesday</option>
+                                        <option value="3">Wednesday</option>
+                                        <option value="4">Thursday</option>
+                                        <option value="5">Friday</option>
+                                        <option value="6">Saturday</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label fw-bold">Work Mode</label>
+                                    <select class="form-select form-select-sm" id="filterWorkMode">
+                                        <option value="All">All</option>
+                                        <option value="Office">Office</option>
+                                        <option value="WFH">WFH</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" id="filterOutsideHours">
+                                <label class="form-check-label fw-bold" for="filterOutsideHours">
+                                    Outside Normal Hours (<9 AM or>5 PM)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-end d-flex justify-content-between align-items-center">
+                        <div>
+                            <button class="btn btn-outline-dark fw-bold px-3 me-2" onclick="generateReport1()"><i class="fa-solid fa-file-pdf text-danger"></i> Report 1 (Grouped)</button>
+                            <button class="btn btn-outline-dark fw-bold px-3" onclick="generateReport2()"><i class="fa-solid fa-file-pdf text-danger"></i> Report 2 (Detailed)</button>
+                        </div>
+                        <button class="btn btn-primary fw-bold px-4" onclick="fetchAdminData()"><i class="fa-solid fa-search"></i> Apply Analytics</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Top Stats Cards -->
+    <div class="row mb-4 g-3">
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0 border-start border-primary border-4 h-100 py-3">
+                <div class="card-body text-center">
+                    <div class="text-muted fw-bold text-uppercase mb-1">Avg Hours / Employee</div>
+                    <div class="h2 mb-0 fw-bold text-primary" id="statAvgHours">--</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0 border-start border-success border-4 h-100 py-3">
+                <div class="card-body text-center">
+                    <div class="text-muted fw-bold text-uppercase mb-1">Total Completed Tasks</div>
+                    <div class="h2 mb-0 fw-bold text-success" id="statTotalTasks">--</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0 border-start border-info border-4 h-100 py-3">
+                <div class="card-body text-center">
+                    <div class="text-muted fw-bold text-uppercase mb-1">Company Avg Efficiency</div>
+                    <div class="h2 mb-0 fw-bold text-info" id="statAvgEfficiency">--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Charts -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-7">
+            <div class="card shadow-lg border-0 h-100">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fa-solid fa-chart-line"></i> Total Hours Logged Over Time</h5>
+                    <button class="btn btn-sm btn-outline-light" onclick="downloadChart('lineChart', 'TotalHours_Chart.png')"><i class="fa-solid fa-download"></i> Download</button>
+                </div>
+                <div class="card-body" style="min-height: 320px; background-color: var(--bg-card);">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-lg border-0 h-100">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fa-solid fa-chart-bar"></i> Attendance vs Errors</h5>
+                    <button class="btn btn-sm btn-outline-light" onclick="downloadChart('barChart', 'Attendance_Chart.png')"><i class="fa-solid fa-download"></i> Download</button>
+                </div>
+                <div class="card-body" style="min-height: 320px; background-color: var(--bg-card);">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard and Details -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fa-solid fa-trophy text-warning"></i> Efficiency Leaderboard</h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush" id="efficiencyLeaderboard">
+                        <li class="list-group-item text-center text-muted py-4">Loading leaderboard...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow-lg border-0 mb-5">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fa-solid fa-table"></i> Detailed Attendance Records</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="row g-3 align-items-end p-3 border-bottom bg-light">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Date Range Filter</label>
+                            <select id="adminTableDateRangeFilter" class="form-select fw-bold shadow-sm" onchange="fetchAdminData()">
+                                <option value="LastMonth">Last Month</option>
+                                <option value="Today">Today</option>
+                                <option value="LastWeek">Last Week</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Date</th>
+                                    <th class="ps-4">Employee</th>
+                                    <th>Mode</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th>Total Hrs</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTableBody">
+                                <tr><td colspan="7" class="text-center py-4">Loading data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Employee Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow border-0">
+            <div class="modal-header bg-primary text-white rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus"></i> Add New Employee</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="addUserAlert" class="alert d-none" role="alert"></div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Full Name</label>
+                    <input type="text" class="form-control" id="addUserName" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Email (Username)</label>
+                    <input type="email" class="form-control" id="addUserEmail" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Role</label>
+                    <select class="form-select" id="addUserRole">
+                        <option value="Employee">Employee</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer bg-light rounded-bottom-4 border-top-0 d-flex justify-content-between">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary fw-bold px-4" onclick="addNewEmployee()">Add Employee</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Shift Force Modal -->
+<div class="modal fade" id="editForceShiftModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow border-0">
+            <div class="modal-header bg-warning text-dark rounded-top-4 border-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock"></i> Edit Shift</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="editShiftAlert" class="alert d-none" role="alert"></div>
+                <input type="hidden" id="editShiftId">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Check-In Time</label>
+                    <input type="datetime-local" class="form-control" id="editShiftCheckIn">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Check-Out Time</label>
+                    <input type="datetime-local" class="form-control" id="editShiftCheckOut">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Work Mode</label>
+                    <select class="form-select" id="editShiftMode">
+                        <option value="Office">Office</option>
+                        <option value="Out of office">Out of office</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer bg-light rounded-bottom-4 border-top-0 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger px-4" onclick="deleteForceShift()">Delete Shift</button>
+                <div>
+                    <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning fw-bold px-4" onclick="saveForceShift()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Task Force Modal -->
+<div class="modal fade" id="editForceTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow border-0">
+            <div class="modal-header bg-info text-white rounded-top-4 border-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-list-check"></i> Edit Task</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="editTaskAlert" class="alert d-none" role="alert"></div>
+                <input type="hidden" id="editTaskId">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Task Description</label>
+                    <input type="text" class="form-control" id="editTaskDesc">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Task Details</label>
+                    <textarea class="form-control" id="editTaskDetails" rows="2"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Status</label>
+                    <select class="form-select" id="editTaskStatus">
+                        <option value="Pending">Pending</option>
+                        <option value="InProgress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6 mb-3">
+                        <label class="form-label fw-bold">Start Time</label>
+                        <input type="time" class="form-control" id="editTaskStart">
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label fw-bold">End Time</label>
+                        <input type="time" class="form-control" id="editTaskEnd">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light rounded-bottom-4 border-top-0 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger px-4" onclick="deleteForceTask()">Delete Task</button>
+                <div>
+                    <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-info fw-bold text-white px-4" onclick="saveForceTask()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        window.currentAnalyticsData = null;
+        let chartInstanceLine = null;
+        let chartInstanceBar = null;
+        let currentAdminRole = null;
+        let currentAdminUserId = null;
+        let currentUserIsSuperAdmin = false;
+        window.allSystemUsers = [];
+
+        const getHeaders = () => {
+        return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwtToken') };
+        };
+
+        const showAlert = (elId, msg, type = 'success') => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.className = 'alert alert-' + type; el.textContent = msg; el.classList.remove('d-none');
+        setTimeout(() => el.classList.add('d-none'), 4000);
+        };
+
+        document.addEventListener("DOMContentLoaded", function () {
+        const token = localStorage.getItem('jwtToken');
+        if (!token) { window.location.href = '/Home/Index'; return; }
+        try {
+        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        const role = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+        const userId = payload.nameid || payload.sub || payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/nameidentifier'];
+        currentAdminRole = role;
+        currentAdminUserId = userId;
+        if (role !== 'Admin' && role !== 'Manager') { window.location.href = '/Home/Dashboard'; return; }
+        } catch(e) { window.location.href = '/Home/Index'; return; }
+
+        const userMgmtSection = document.getElementById('userManagementSection');
+        if (userMgmtSection && currentAdminRole === 'Admin') userMgmtSection.classList.remove('d-none');
+
+        const today = new Date(); const lastMonth = new Date(); lastMonth.setDate(today.getDate() - 30);
+        document.getElementById('adminStartDate').valueAsDate = lastMonth;
+        document.getElementById('adminEndDate').valueAsDate = today;
+        document.getElementById('forceDateSelect').valueAsDate = today;
+
+        if ($.fn.select2) {
+        $('#adminEmployeeSearchFilterSelect').select2({ placeholder: "All Employees (Select multiple)", width: '100%', allowClear: true });
+        $('#forceUserSelect').select2({ placeholder: "Select a user...", width: '100%' });
+        $('#userManagementSelect').select2({ placeholder: "Search for a user...", width: '100%' });
+        }
+
+        $('#userManagementSelect').on('change', onUserManagementSelectionChange);
+
+        fetchAdminData();
+        fetchAllUsersForAdmin();
+        });
+
+        function canCurrentUserAssignSuperAdmin() {
+        return currentAdminRole === 'SuperAdmin' || currentUserIsSuperAdmin;
+        }
+
+        function onUserManagementSelectionChange() {
+        const select = document.getElementById('userManagementSelect');
+        const manageUserCard = document.getElementById('manageUserCard');
+        const fullNameInput = document.getElementById('manageUserFullName');
+        const emailInput = document.getElementById('manageUserEmail');
+        const roleSelect = document.getElementById('manageUserRole');
+
+        if (!select || !manageUserCard || !fullNameInput || !emailInput || !roleSelect) return;
+
+        const selectedUserId = select.value;
+        if (!selectedUserId) {
+        manageUserCard.classList.add('d-none');
+        return;
+        }
+
+        const selectedUser = (window.allSystemUsers || []).find(u => String(u.id) === String(selectedUserId));
+        if (!selectedUser) {
+        manageUserCard.classList.add('d-none');
+        return;
+        }
+
+        fullNameInput.value = selectedUser.fullName || '';
+        emailInput.value = selectedUser.username || '';
+
+        const currentRole = selectedUser.isSuperAdmin ? 'SuperAdmin' : (selectedUser.role || 'Employee');
+        const superAdminOption = roleSelect.querySelector('option[value="SuperAdmin"]');
+        if (superAdminOption) {
+        const canAssignSuperAdmin = canCurrentUserAssignSuperAdmin();
+        superAdminOption.disabled = !canAssignSuperAdmin;
+        }
+
+        roleSelect.value = currentRole;
+        if (!roleSelect.value) {
+        roleSelect.value = 'Employee';
+        }
+        manageUserCard.classList.remove('d-none');
+        }
+
+        async function fetchAllUsersForAdmin() {
+        const res = await fetch('/api/Admin/AllUsers', { headers: getHeaders() });
+        if (!res.ok) return;
+        const users = await res.json();
+        window.allSystemUsers = users || [];
+
+        const current = window.allSystemUsers.find(u => String(u.id).toLowerCase() === String(currentAdminUserId || '').toLowerCase());
+        currentUserIsSuperAdmin = !!(current && current.isSuperAdmin);
+
+        const p1 = document.getElementById('adminEmployeeSearchFilterSelect');
+        const p2 = document.getElementById('forceUserSelect');
+        const p3 = document.getElementById('userManagementSelect');
+        if (p1) p1.innerHTML = '';
+        if (p2) p2.innerHTML = '<option value="">Select a user...</option>';
+        if (p3) p3.innerHTML = '<option value=""></option>';
+        users.forEach(u => {
+        const displayRole = u.displayRole || (u.isSuperAdmin ? 'SuperAdmin' : u.role);
+        const text = u.fullName + ' (' + displayRole + ')';
+        if (p1) p1.appendChild(new Option(text, u.id));
+        if (p2) p2.appendChild(new Option(text, u.id));
+        if (p3) p3.appendChild(new Option(text, u.id));
+        });
+
+        if (p3 && $.fn.select2) {
+        $('#userManagementSelect').val(null).trigger('change');
+        }
+
+        const manageUserCard = document.getElementById('manageUserCard');
+        if (manageUserCard) manageUserCard.classList.add('d-none');
+        }
+
+        async function saveSelectedUserRole() {
+        const userSelect = document.getElementById('userManagementSelect');
+        const roleSelect = document.getElementById('manageUserRole');
+        const manageUserCard = document.getElementById('manageUserCard');
+        if (!userSelect || !roleSelect || !manageUserCard) return;
+
+        const userId = userSelect.value;
+        if (!userId) {
+        showAlert('userMgmtAlert', 'Please select a user first.', 'danger');
+        return;
+        }
+
+        const newRole = roleSelect.value;
+
+        const res = await fetch('/api/Admin/ChangeUserRole/' + userId, {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify(newRole)
+        });
+
+        const data = await res.json().catch(() => null);
+        if (res.ok) {
+        showAlert('userMgmtAlert', data?.message || 'User role updated successfully.', 'success');
+        manageUserCard.classList.add('d-none');
+        if ($.fn.select2) {
+        $('#userManagementSelect').val(null).trigger('change');
+        }
+        fetchAllUsersForAdmin();
+        } else {
+        showAlert('userMgmtAlert', data?.message || 'Failed to update user role.', 'danger');
+        }
+        }
+
+        async function addNewEmployee() {
+        const FullName = document.getElementById('addUserName').value;
+        const Email = document.getElementById('addUserEmail').value;
+        const Role = document.getElementById('addUserRole').value;
+        const res = await fetch('/api/Admin/AddUser', {
+        method: 'POST', headers: getHeaders(), body: JSON.stringify({ FullName, Email, Role })
+        });
+        const data = await res.json();
+        if(res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+        showAlert('forceAlert', 'User Added Successfully', 'success');
+        fetchAllUsersForAdmin();
+        } else {
+        showAlert('addUserAlert', data.message || 'Failed to add', 'danger');
+        }
+        }
+
+        async function triggerForceAction(endpoint) {
+        const userId = document.getElementById('forceUserSelect').value;
+        if(!userId) return showAlert('forceAlert', 'Select a user', 'danger');
+        const res = await fetch('/api/Admin/'+endpoint+'/'+userId, { method: 'POST', headers: getHeaders() });
+        const data = await res.json();
+        if (res.ok) { showAlert('forceAlert', data.message, 'success'); loadForceAttendance(); }
+        else showAlert('forceAlert', data.message, 'danger');
+        }
+
+        let activeForceData = null;
+        async function loadForceAttendance() {
+        const userId = document.getElementById('forceUserSelect').value;
+        const date = document.getElementById('forceDateSelect').value;
+        if(!userId || !date) return showAlert('forceAlert', 'Select a user and date first.', 'danger');
+            
+        const sd = new Date(date).toISOString();
+        const res = await fetch('/api/Admin/UserRecordsAndTasks?userId='+userId+'&date='+sd, { headers: getHeaders() });
+        if(!res.ok) return showAlert('forceAlert', 'Failed to load records.', 'danger');
+        const data = await res.json();
+            
+        const tbody = document.getElementById('forceTableBody');
+        tbody.innerHTML = '';
+            
+        if(data.records.length === 0 && data.tasks.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No records or tasks found for this date.</td></tr>';
+        activeForceData = null;
+        return;
+        }
+            
+        // Add logic to toggle Force Action buttons dynamically
+        const btnClockIn = document.getElementById('btnForceClockIn');
+        const btnClockOut = document.getElementById('btnForceClockOut');
+        const btnStartBreak = document.getElementById('btnForceStartBreak');
+        const btnEndBreak = document.getElementById('btnForceEndBreak');
+
+        let hasActiveShift = false;
+        let hasActiveBreak = false;
+
+        data.records.forEach(r => {
+            if (!r.checkOutTime && r.checkInTime) {
+                hasActiveShift = true;
+                if (r.currentBreakStartTime) hasActiveBreak = true;
+            }
+        });
+
+        if (btnClockIn) btnClockIn.classList.toggle('d-none', hasActiveShift);
+        if (btnClockOut) btnClockOut.classList.toggle('d-none', !hasActiveShift);
+        if (btnStartBreak) btnStartBreak.classList.toggle('d-none', !hasActiveShift);
+        if (btnEndBreak) btnEndBreak.classList.toggle('d-none', !hasActiveBreak);
+
+        // Render Shifts
+        data.records.forEach(r => {
+        const rStart = r.checkInTime ? new Date(r.checkInTime.endsWith('Z')?r.checkInTime:r.checkInTime+'Z').toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '--';
+        const rEnd = r.checkOutTime ? new Date(r.checkOutTime.endsWith('Z')?r.checkOutTime:r.checkOutTime+'Z').toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : 'Active';
+        const dur = r.totalWorkingHours ? parseFloat(r.totalWorkingHours).toFixed(2) + ' Hrs' : '--';
+                
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+        <td><span class="badge bg-primary">Shift</span></td>
+        <td><span class="fw-bold">${rStart} - ${rEnd}</span><br/><small class="text-muted">${dur}</small></td>
+        <td>${r.workMode} ${r.isSuccessful?' <i class="fa-solid fa-check text-success"></i>':' <i class="fa-solid fa-xmark text-danger"></i>'}</td>
+        <td>
+        <button class="btn btn-sm btn-outline-warning" onclick="openEditForceShift('${r.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
+        </td>
+        `;
+        tbody.appendChild(tr);
+        });
+            
+        // Render Tasks
+        data.tasks.forEach(t => {
+        const tr = document.createElement('tr');
+        const tSt = t.actualStartTime ? t.actualStartTime.substring(0,5) : '--';
+        const tEn = t.actualEndTime ? t.actualEndTime.substring(0,5) : '--';
+        tr.innerHTML = `
+        <td><span class="badge bg-info text-dark">Task</span></td>
+        <td><span class="fw-bold">${tSt} - ${tEn}</span><br/><small class="badge bg-secondary">${t.status}</small></td>
+        <td>${t.taskDescription}</td>
+        <td>
+        <button class="btn btn-sm btn-outline-info" onclick="openEditForceTask('${t.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
+        </td>
+        `;
+        tbody.appendChild(tr);
+        });
+            
+        activeForceData = data;
+        }
+        
+        function formatDtForInput(isoStr) {
+        if(!isoStr) return '';
+        const dz = new Date(isoStr.endsWith('Z') ? isoStr : isoStr + 'Z');
+        const d = new Date(dz.getTime() - (dz.getTimezoneOffset() * 60000));
+        return d.toISOString().slice(0,16);
+        }
+
+        function formatHoursToHrsMins(totalHours) {
+        const totalMinutes = Math.floor((parseFloat(totalHours) || 0) * 60);
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        if (h === 0 && m === 0) return '0 Mins';
+        return h > 0 ? `${h} Hrs ${m} Mins` : `${m} Mins`;
+        }
+
+        function openEditForceShift(id) {
+        const shift = activeForceData.records.find(r => r.id === id);
+        if(!shift) return;
+        document.getElementById('editShiftId').value = shift.id;
+        document.getElementById('editShiftCheckIn').value = formatDtForInput(shift.checkInTime);
+        document.getElementById('editShiftCheckOut').value = formatDtForInput(shift.checkOutTime);
+        document.getElementById('editShiftMode').value = shift.workMode;
+        new bootstrap.Modal(document.getElementById('editForceShiftModal')).show();
+        }
+        
+        async function saveForceShift() {
+        const id = document.getElementById('editShiftId').value;
+        const checkIn = document.getElementById('editShiftCheckIn').value;
+        const checkOut = document.getElementById('editShiftCheckOut').value;
+        const workMode = document.getElementById('editShiftMode').value;
+            
+        const payload = {
+        CheckInTime: checkIn ? new Date(checkIn).toISOString() : null,
+        CheckOutTime: checkOut ? new Date(checkOut).toISOString() : null,
+        WorkMode: workMode
+        };
+            
+        const res = await fetch('/api/Admin/EditAttendanceRecord/'+id, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(payload) });
+        if(res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('editForceShiftModal')).hide();
+        loadForceAttendance();
+        fetchAdminData();
+        } else {
+        const data = await res.json();
+        showAlert('editShiftAlert', data.message || 'Error', 'danger');
+        }
+        }
+        
+        async function deleteForceShift() {
+        if(!confirm("Delete this shift? Tasks will be orphaned.")) return;
+        const id = document.getElementById('editShiftId').value;
+        const res = await fetch('/api/Admin/DeleteAttendanceRecord/'+id, { method: 'DELETE', headers: getHeaders() });
+        if(res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('editForceShiftModal')).hide();
+        loadForceAttendance();
+        fetchAdminData();
+        }
+        }
+        
+        function openEditForceTask(id) {
+        const task = activeForceData.tasks.find(t => t.id === id);
+        if(!task) return;
+        document.getElementById('editTaskId').value = task.id;
+        document.getElementById('editTaskDesc').value = task.taskDescription;
+        document.getElementById('editTaskDetails').value = task.taskDetails || '';
+        document.getElementById('editTaskStatus').value = task.status;
+        document.getElementById('editTaskStart').value = task.actualStartTime ? task.actualStartTime.substring(0,5) : '';
+        document.getElementById('editTaskEnd').value = task.actualEndTime ? task.actualEndTime.substring(0,5) : '';
+        new bootstrap.Modal(document.getElementById('editForceTaskModal')).show();
+        }
+        
+        async function saveForceTask() {
+        const id = document.getElementById('editTaskId').value;
+        const payload = {
+        TaskDescription: document.getElementById('editTaskDesc').value,
+        TaskDetails: document.getElementById('editTaskDetails').value,
+        Status: document.getElementById('editTaskStatus').value,
+        ActualStartTime: document.getElementById('editTaskStart').value ? document.getElementById('editTaskStart').value + ':00' : null,
+        ActualEndTime: document.getElementById('editTaskEnd').value ? document.getElementById('editTaskEnd').value + ':00' : null
+        };
+            
+        const res = await fetch('/api/Admin/EditTaskForce/'+id, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(payload) });
+        if(res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('editForceTaskModal')).hide();
+        loadForceAttendance();
+        fetchAdminData();
+        } else {
+        const data = await res.json();
+        showAlert('editTaskAlert', data.message || 'Error', 'danger');
+        }
+        }
+        
+        async function deleteForceTask() {
+        if(!confirm("Delete this task?")) return;
+        const id = document.getElementById('editTaskId').value;
+        const res = await fetch('/api/Admin/DeleteTaskForce/'+id, { method: 'DELETE', headers: getHeaders() });
+        if(res.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('editForceTaskModal')).hide();
+        loadForceAttendance();
+        fetchAdminData();
+        }
+        }
+
+        function getSelectedUserNames() {
+            const sel = document.getElementById('adminEmployeeSearchFilterSelect');
+            if (!sel || sel.selectedOptions.length === 0) return 'All Selected Users';
+            return Array.from(sel.selectedOptions).map(o => o.text).join(', ');
+        }
+
+        function generateReport1() {
+            if(!window.currentAnalyticsData || !window.currentAnalyticsData.tableRecords) { showAlert('adminAlert', 'Apply Analytics Filters First!', 'warning'); return; }
+            
+            const sel = document.getElementById('adminEmployeeSearchFilterSelect');
+            let empName = 'All Employees';
+            if (sel && sel.selectedOptions.length > 0) {
+                empName = Array.from(sel.selectedOptions).map(o => o.text).join(', ');
+            }
+
+            const sDate = document.getElementById('adminStartDate').value || '';
+            const eDate = document.getElementById('adminEndDate').value || '';
+            const reportRange = sDate ? (eDate ? `${sDate} to ${eDate}` : sDate) : 'N/A';
+
+            const div = document.createElement('div');
+            div.style.padding = '8px';
+            div.style.fontFamily = 'Arial, sans-serif';
+            div.style.fontSize = '10px';
+            div.style.width = '100%';
+            div.style.backgroundColor = '#ffffff';
+            div.style.color = '#000000';
+            div.style.boxSizing = 'border-box';
+            div.innerHTML = `
+                <div style="margin-bottom:8px; border-bottom:1px solid #999; padding-bottom:6px;">
+                    <h3 style="margin:0; font-size:14px;">Attendance Report - Shifts</h3>
+                    <div style="margin-top:3px; font-size:10px;"><strong>Employee(s):</strong> ${empName}</div>
+                    <div style="margin-top:2px; font-size:10px;"><strong>Date Range:</strong> ${reportRange}</div>
+                </div>
+            `;
+
+            const groupedByDate = {};
+            (window.currentAnalyticsData.tableRecords || []).forEach(r => {
+                const rtIn = r.checkInTime ? new Date(r.checkInTime.endsWith('Z') ? r.checkInTime : r.checkInTime+'Z') : null;
+                const dStr = rtIn ? rtIn.toLocaleDateString() : 'Unknown Date';
+                if(!groupedByDate[dStr]) groupedByDate[dStr] = [];
+                groupedByDate[dStr].push(r);
+            });
+
+            for (const dateStr in groupedByDate) {
+                const records = groupedByDate[dateStr];
+                let dailyShiftsHtml = '';
+                records.forEach(r => {
+                    const rtIn = r.checkInTime ? new Date(r.checkInTime.endsWith('Z') ? r.checkInTime : r.checkInTime+'Z') : null;
+                    const timeIn = rtIn ? rtIn.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '--';
+                    const timeOut = r.checkOutTime ? new Date(r.checkOutTime.endsWith('Z') ? r.checkOutTime : r.checkOutTime+'Z').toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : 'Active';
+                    let dur = '--';
+                    if (r.totalWorkingHours !== null && r.totalWorkingHours !== undefined) {
+                        const totalMinutes = Math.floor(parseFloat(r.totalWorkingHours) * 60);
+                        const durH = Math.floor(totalMinutes / 60);
+                        const durM = totalMinutes % 60;
+                        dur = (durH === 0 && durM === 0) ? '0 Mins' : (durH > 0 ? `${durH} Hrs ${durM} Mins` : `${durM} Mins`);
+                    }
+
+                    dailyShiftsHtml += `
+                        <div style="font-size:10px; line-height:1.3; margin-bottom:2px;">
+                            <strong>${timeIn} - ${timeOut}</strong>
+                            <span style="margin-left:6px; color:#444;">${dur}</span>
+                        </div>
+                    `;
+                });
+                
+                div.innerHTML += `
+                    <div style="display:flex; align-items:flex-start; border-bottom:1px solid #ddd; padding:4px 0;">
+                        <div style="width:110px; font-size:11px; font-weight:bold;">${dateStr}</div>
+                        <div style="flex:1;">${dailyShiftsHtml}</div>
+                    </div>
+                `;
+            }
+
+            if((window.currentAnalyticsData.tableRecords || []).length === 0) {
+                div.innerHTML += "<div style='font-size:10px;'>No attendance records found.</div>";
+            }
+
+            const host = document.createElement('div');
+            host.style.position = 'fixed';
+            host.style.left = '-10000px';
+            host.style.top = '0';
+            host.style.width = '794px';
+            host.style.backgroundColor = '#ffffff';
+            host.appendChild(div);
+            document.body.appendChild(host);
+
+            const report1Options = {
+                margin: 10,
+                filename: 'Report1_Shifts.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf()
+                .set(report1Options)
+                .from(div)
+                .save()
+                .then(() => host.remove())
+                .catch(() => host.remove());
+        }
+
+        function generateReport2() {
+            if(!window.currentAnalyticsData || !window.currentAnalyticsData.tasks) { showAlert('adminAlert', 'Apply Analytics Filters First!', 'warning'); return; }
+            
+            const sel = document.getElementById('adminEmployeeSearchFilterSelect');
+            let empName = 'All Employees';
+            if (sel && sel.selectedOptions.length > 0) {
+                empName = Array.from(sel.selectedOptions).map(o => o.text).join(', ');
+            }
+            
+            const sDate = document.getElementById('adminStartDate').value || '';
+            const eDate = document.getElementById('adminEndDate').value || '';
+            const reportDate = sDate ? (eDate ? `${sDate} to ${eDate}` : sDate) : 'N/A';
+
+            const div = document.createElement('div');
+            div.style.padding = '8px';
+            div.style.fontFamily = 'Arial, sans-serif';
+            div.style.fontSize = '10px';
+            div.style.width = '100%';
+            div.style.backgroundColor = '#ffffff';
+            div.style.color = '#000000';
+            div.style.boxSizing = 'border-box';
+            
+            // Header block
+            div.innerHTML = `
+            <div style="margin-bottom:8px; border-bottom:1px solid #999; padding-bottom:6px;">
+                <h3 style="margin:0 0 3px 0; padding:0; font-size:14px;">Tasks Report</h3>
+                <div style="font-size:10px;"><strong>Employee Name:</strong> ${empName}</div>
+                <div style="font-size:10px; margin-top:2px;"><strong>Date Range:</strong> ${reportDate}</div>
+            </div>
+            `;
+            
+            let tableHtml = `
+            <table border="1" cellpadding="3" cellspacing="0" style="width:100%; border-collapse:collapse; margin-top:4px; border:1px solid #000;">
+                <thead>
+                    <tr style="background-color:#efefef; font-size:10px;">
+                        <th style="text-align:left; border:1px solid #000; padding:3px; width:25%;">Task Name</th>
+                        <th style="text-align:left; border:1px solid #000; padding:3px; width:18%;">Category</th>
+                        <th style="text-align:center; border:1px solid #000; width:12%; padding:3px;">Start</th>
+                        <th style="text-align:center; border:1px solid #000; width:12%; padding:3px;">End</th>
+                        <th style="text-align:center; border:1px solid #000; width:16%; padding:3px;">Duration</th>
+                        <th style="text-align:left; border:1px solid #000; width:17%; padding:3px;">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+
+            (window.currentAnalyticsData.tasks || []).forEach(t => {
+                let dhr = '--';
+                if(t.duration) {
+                    const parts = t.duration.split(':');
+                    if(parts.length >= 2) {
+                        const h = parseInt(parts[0], 10); 
+                        const m = parseInt(parts[1], 10);
+                        if (h === 0 && m === 0) dhr = "0 Mins";
+                        else dhr = h > 0 ? `${h} Hrs ${m} Mins` : `${m} Mins`;
+                    }
+                }
+                const st = t.actualStartTime ? t.actualStartTime.substring(0,5) : '--';
+                const en = t.actualEndTime ? t.actualEndTime.substring(0,5) : '--';
+                const category = t.category && t.subCategory
+                    ? `${t.category} - ${t.subCategory}`
+                    : (t.category || t.subCategory || '--');
+                
+                tableHtml += `
+                <tr style="font-size:10px; line-height:1.25;">
+                    <td style="border:1px solid #000; padding:3px;"><b>${t.taskDescription}</b></td>
+                    <td style="border:1px solid #000; padding:3px;">${category}</td>
+                    <td style="text-align:center; border:1px solid #000; padding:3px;">${st}</td>
+                    <td style="text-align:center; border:1px solid #000; padding:3px;">${en}</td>
+                    <td style="text-align:center; border:1px solid #000; padding:3px;">${dhr}</td>
+                    <td style="border:1px solid #000; padding:3px;">${t.taskDetails||''}</td>
+                </tr>`;
+            });
+            
+            if(window.currentAnalyticsData.tasks.length === 0) {
+                tableHtml += `<tr><td colspan="6" style="text-align:center; border:1px solid #000; padding:4px;">No tasks available for this period.</td></tr>`;
+            }
+            
+            tableHtml += `</tbody></table>`;
+            div.innerHTML += tableHtml;
+
+            const host = document.createElement('div');
+            host.style.position = 'fixed';
+            host.style.left = '-10000px';
+            host.style.top = '0';
+            host.style.width = '794px';
+            host.style.backgroundColor = '#ffffff';
+            host.appendChild(div);
+            document.body.appendChild(host);
+
+            const report2Options = {
+                margin: 10,
+                filename: 'Report2_Tasks.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf()
+                .set(report2Options)
+                .from(div)
+                .save()
+                .then(() => host.remove())
+                .catch(() => host.remove());
+        }
+
+        // --- Original Chart Data Helpers (Slimmed down to skip full list as asked by edits) ---
+        async function fetchAdminData() {
+        const userIds = $('#adminEmployeeSearchFilterSelect').val() || [];
+        const sDate = document.getElementById('adminStartDate').value;
+        const eDate = document.getElementById('adminEndDate').value;
+        const dayOfWeek = document.getElementById('filterDayOfWeek').value;
+        const workMode = document.getElementById('filterWorkMode').value;
+        const outsideHours = document.getElementById('filterOutsideHours').checked;
+        const localTableRange = document.getElementById('adminTableDateRangeFilter')?.value || 'LastMonth';
+
+        let url = '/api/Admin/DashboardAnalytics?';
+        userIds.forEach(id => { url += `userIds=${id}&`; });
+        if(sDate) url += `startDate=${sDate}&`;
+        if(eDate) url += `endDate=${eDate}&`;
+        if(dayOfWeek !== "") url += `dayOfWeek=${dayOfWeek}&`;
+        if(workMode && workMode !== "All") url += `workMode=${workMode}&`;
+        if(outsideHours) url += `outsideHours=true&`;
+
+        const res = await fetch(url, { headers: getHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        window.currentAnalyticsData = data;
+
+        document.getElementById('statAvgHours').textContent = data.stats.averageHoursPerEmployee;
+        document.getElementById('statTotalTasks').textContent = data.stats.totalCompletedTasks;
+        document.getElementById('statAvgEfficiency').textContent = data.stats.averageEfficiency + '%';
+
+        const leadList = document.getElementById('efficiencyLeaderboard');
+        if(leadList) {
+        leadList.innerHTML = '';
+        if (data.efficiencyRanking && data.efficiencyRanking.length > 0) {
+        data.efficiencyRanking.forEach((emp, i) => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item d-flex justify-content-between align-items-center py-3 px-4 fw-bold';
+        let medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1);
+        li.innerHTML = `<span><span class="fs-5 me-3">${medal}</span> ${emp.employeeName}</span> <span class="badge bg-primary rounded-pill fs-6">${emp.efficiency}%</span>`;
+        leadList.appendChild(li);
+        });
+        } else {
+        leadList.innerHTML = '<li class="list-group-item text-center text-muted py-3">No activity data yet</li>';
+        }
+        }
+
+        const tableBody = document.getElementById('adminTableBody');
+        if(tableBody) {
+        tableBody.innerHTML = '';
+
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        let rangeStart = null;
+        let rangeEnd = new Date(now);
+        rangeEnd.setHours(23, 59, 59, 999);
+
+        if (localTableRange === 'Today') {
+        rangeStart = new Date(now);
+        } else if (localTableRange === 'LastWeek') {
+        rangeStart = new Date(now);
+        rangeStart.setDate(now.getDate() - 7);
+        } else {
+        rangeStart = new Date(now);
+        rangeStart.setMonth(now.getMonth() - 1);
+        }
+
+        const filteredTableRecords = (data.tableRecords || []).filter(r => {
+        const sourceDate = r.checkInTime || r.checkOutTime;
+        if (!sourceDate) return false;
+        const recordDate = new Date(sourceDate);
+        if (Number.isNaN(recordDate.getTime())) return false;
+        if (rangeStart && recordDate < rangeStart) return false;
+        if (rangeEnd && recordDate > rangeEnd) return false;
+        return true;
+        });
+
+        if (filteredTableRecords.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No records found for selected date range.</td></tr>';
+        }
+
+        filteredTableRecords
+        .slice()
+        .sort((a, b) => {
+        const aDate = new Date(a.checkInTime || a.timestamp || a.checkOutTime || 0).getTime();
+        const bDate = new Date(b.checkInTime || b.timestamp || b.checkOutTime || 0).getTime();
+        return bDate - aDate;
+        })
+        .forEach(r => {
+        const dateSource = r.checkInTime || r.timestamp || r.checkOutTime;
+        let rowDate = '--';
+        if (dateSource) {
+        const src = (typeof dateSource === 'string' && !dateSource.endsWith('Z')) ? dateSource + 'Z' : dateSource;
+        const dt = new Date(src);
+        if (!Number.isNaN(dt.getTime())) {
+        rowDate = dt.toLocaleDateString();
+        }
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+        <td class="ps-4 fw-semibold">${rowDate}</td>
+        <td class="ps-4 fw-bold">${r.employeeName}</td>
+        <td><span class="badge ${r.workMode === 'Office' ? 'bg-primary' : 'bg-info'}">${r.workMode}</span></td>
+        <td>${r.checkInTime ? new Date(r.checkInTime).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '--'}</td>
+        <td>${r.checkOutTime ? new Date(r.checkOutTime).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '--'}</td>
+        <td class="fw-bold">${r.totalWorkingHours !== null && r.totalWorkingHours !== undefined ? formatHoursToHrsMins(r.totalWorkingHours) : '--'}</td>
+        <td>${r.isSuccessful ? '<span class="text-success"><i class="fa-solid fa-check-circle"></i> OK</span>' : '<span class="text-danger"><i class="fa-solid fa-xmark-circle"></i> Error</span>'}</td>
+        `;
+        tableBody.appendChild(tr);
+        });
+        }
+
+        updateLineChart(data.lineChart);
+        updateBarChart(data.donutChart.office, data.donutChart.wfh, data.donutChart.ok, data.donutChart.outOfRange);
+        }
+
+        function downloadChart(canvasId, filename) {
+        const canvas = document.getElementById(canvasId);
+        const newCanvas = document.createElement("canvas");
+        newCanvas.width = canvas.width;
+        newCanvas.height = canvas.height;
+        const ctx = newCanvas.getContext("2d");
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        ctx.fillStyle = isDark ? "#1e1e1e" : "#ffffff";
+        ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);
+        ctx.drawImage(canvas, 0, 0);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = newCanvas.toDataURL('image/png');
+        link.click();
+        }
+
+        function setQuickRange(range) {
+        const today = new Date();
+        const sDateInput = document.getElementById('adminStartDate');
+        const eDateInput = document.getElementById('adminEndDate');
+        eDateInput.valueAsDate = today;
+        if (range === 'today') { sDateInput.valueAsDate = today; }
+        else if (range === 'week') { const s = new Date(today); s.setDate(s.getDate() - s.getDay()); sDateInput.valueAsDate = s; }
+        else if (range === 'month') { const s = new Date(today.getFullYear(), today.getMonth(), 1); sDateInput.valueAsDate = s; }
+        else if (range === 'quarter') { const s = new Date(today); s.setMonth(s.getMonth() - 3); sDateInput.valueAsDate = s; }
+        }
+
+        function updateLineChart(lineData) {
+        const ctx = document.getElementById('lineChart').getContext('2d');
+        if (chartInstanceLine) chartInstanceLine.destroy();
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const color = isDark ? '#4faee0' : '#2370ad';
+        chartInstanceLine = new Chart(ctx, {
+        type: 'line',
+        data: { labels: lineData.map(d => d.date), datasets: [{ label: 'Hours', data: lineData.map(d => d.totalHours), borderColor: color, backgroundColor: color+'33', fill: true, tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false, color: isDark ? '#fff' : '#000' }
+        });
+        }
+
+        function updateBarChart(office, wfh, ok, outOfRange) {
+        const ctx = document.getElementById('barChart').getContext('2d');
+        if (chartInstanceBar) chartInstanceBar.destroy();
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const gridColor = isDark ? '#444' : '#e9ecef';
+        const textColor = isDark ? '#fff' : '#000';
+        chartInstanceBar = new Chart(ctx, {
+        type: 'bar',
+        data: {
+        labels: ['Mode', 'Success/Error'],
+        datasets: [
+        { label: 'Office/OK', data: [office, ok], backgroundColor: '#0f3b5e' },
+        { label: 'WFH/OOR', data: [wfh, outOfRange], backgroundColor: '#4faee0' }
+        ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, color: textColor, scales: { x: { grid: { color: gridColor }, ticks: { color: textColor } }, y: { grid: { color: gridColor }, ticks: { color: textColor }, beginAtZero: true } }, plugins: { legend: { labels: { color: textColor } } } }
+        });
+        }
+
+            </script>
+        }

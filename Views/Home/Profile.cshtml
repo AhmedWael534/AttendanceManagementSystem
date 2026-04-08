@@ -1,0 +1,513 @@
+@{
+    ViewData["Title"] = "User Profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        
+        <div id="profileMainAlert" class="alert d-none shadow-sm rounded-4" role="alert"></div>
+
+        <div class="card shadow-lg border-0 mb-4">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0"><i class="fa-solid fa-user-circle"></i> Personal Information</h4>
+            </div>
+            <div class="card-body p-5 text-center">
+                <h2 id="profileName" class="fw-bold mb-2">Loading...</h2>
+                <p id="profileEmail" class="text-muted fs-5 mb-4">Loading...</p>
+                <hr class="w-50 mx-auto mb-4" />
+                
+                <button class="btn btn-outline-primary fw-bold px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                    <i class="fa-solid fa-key me-2"></i> Change Password
+                </button>
+            </div>
+        </div>
+
+        <div class="card shadow-lg border-0 mb-5">
+            <div class="card-header bg-dark text-white">
+                <ul class="nav nav-tabs card-header-tabs" id="profileTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="attendance-tab" data-bs-toggle="tab" data-bs-target="#attendance" type="button" role="tab" aria-controls="attendance" aria-selected="true"><i class="fa-solid fa-clock-rotate-left"></i> Attendance History</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks" type="button" role="tab" aria-controls="tasks" aria-selected="false"><i class="fa-solid fa-list-check"></i> Task History</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body p-0">
+                <div class="tab-content" id="profileTabsContent">
+                    <div class="tab-pane fade show active p-3" id="attendance" role="tabpanel" aria-labelledby="attendance-tab">
+                        <div class="row mb-3 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">Date Range Filter</label>
+                                <select id="dateRangeFilter" class="form-select fw-bold shadow-sm" onchange="applyDateFilter()">
+                                    <option value="LastMonth">Last Month</option>
+                                    <option value="Today">Today</option>
+                                    <option value="LastWeek">Last Week</option>
+                                    <option value="Custom">Custom</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 custom-date-col d-none">
+                                <label class="form-label fw-bold small">Start Date</label>
+                                <input type="date" id="customStartDate" class="form-control shadow-sm">
+                            </div>
+                            <div class="col-md-3 custom-date-col d-none">
+                                <label class="form-label fw-bold small">End Date</label>
+                                <input type="date" id="customEndDate" class="form-control shadow-sm">
+                            </div>
+                            <div class="col-md-2 custom-date-col d-none d-flex align-items-end">
+                                <button class="btn btn-primary w-100 fw-bold shadow-sm" onclick="applyDateFilter()"><i class="fa-solid fa-filter"></i> Apply</button>
+                            </div>
+                        </div>
+
+                        <div id="attendanceAccordion" class="accordion accordion-flush mt-3 border rounded shadow-sm"></div>
+                        <div id="attendanceLoadingMsg" class="text-center text-muted py-4 d-none">Loading attendance...</div>
+                    </div>
+                    <div class="tab-pane fade p-3" id="tasks" role="tabpanel" aria-labelledby="tasks-tab">
+                        <div class="row mb-3 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">Task Date Range Filter</label>
+                                <select id="taskDateRangeFilter" class="form-select fw-bold shadow-sm" onchange="applyTaskFilter()">
+                                    <option value="LastMonth">Last Month</option>
+                                    <option value="Today">Today</option>
+                                    <option value="LastWeek">Last Week</option>
+                                    <option value="Custom">Custom</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 custom-task-date-col d-none">
+                                <label class="form-label fw-bold small">Start Date</label>
+                                <input type="date" id="customTaskStartDate" class="form-control shadow-sm">
+                            </div>
+                            <div class="col-md-3 custom-task-date-col d-none">
+                                <label class="form-label fw-bold small">End Date</label>
+                                <input type="date" id="customTaskEndDate" class="form-control shadow-sm">
+                            </div>
+                            <div class="col-md-2 custom-task-date-col d-none d-flex align-items-end">
+                                <button class="btn btn-primary w-100 fw-bold shadow-sm" onclick="applyTaskFilter()"><i class="fa-solid fa-filter"></i> Apply</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Task</th>
+                                        <th>Status</th>
+                                        <th>Time Logged</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="profileTasksTableBody">
+                                    <tr><td colspan="4" class="text-center text-muted py-4">Loading tasks...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow">
+            <div class="modal-header bg-primary text-white rounded-top-4">
+                <h5 class="modal-title"><i class="fa-solid fa-lock"></i> Update Security Credentials</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="cpAlert" class="alert d-none" role="alert"></div>
+                <form id="changePasswordForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Current Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control form-control-lg" id="cpCurrent" required>
+                            <button class="input-group-text toggle-password" type="button" data-target="cpCurrent">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">New Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control form-control-lg" id="cpNew" required>
+                            <button class="input-group-text toggle-password" type="button" data-target="cpNew">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold rounded-3">Update Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const getHeaders = () => {
+            const token = localStorage.getItem('jwtToken');
+            return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+        };
+
+        const showGlobalAlert = (msg, type = 'success') => {
+            const el = document.getElementById('profileMainAlert');
+            el.className = `alert alert-${type} shadow-sm rounded-4`;
+            el.innerHTML = `<i class="fa-solid fa-circle-check me-2"></i> ${msg}`;
+            el.classList.remove('d-none');
+            setTimeout(() => el.classList.add('d-none'), 5000);
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('jwtToken');
+            if (!token) { window.location.href = '@Url.Action("Index", "Home")'; return; }
+
+            try {
+                const payloadBase64 = token.split('.')[1];
+                const decodedJson = atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'));
+                const payload = JSON.parse(decodedJson);
+                const fullName = payload.FullName || payload.name || 'User';
+                const email = payload.unique_name || '';
+                const role = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+
+                document.getElementById('profileName').textContent = fullName;
+                document.getElementById('profileEmail').textContent = email;
+
+                if (role === 'Admin') {
+                    const tabsCard = document.getElementById('profileTabs');
+                    if (tabsCard) {
+                        tabsCard.closest('.card').classList.add('d-none');
+                    }
+                }
+            } catch (e) {}
+
+            loadProfileData();
+
+            const cpForm = document.getElementById('changePasswordForm');
+            if (cpForm) {
+                cpForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const cpAlert = document.getElementById('cpAlert');
+                    const btn = cpForm.querySelector('button[type="submit"]');
+                    cpAlert.classList.add('d-none');
+                    btn.disabled = true;
+
+                    const currentPassword = document.getElementById('cpCurrent').value;
+                    const newPassword = document.getElementById('cpNew').value;
+
+                    try {
+                        const response = await fetch('/api/Auth/ChangePassword', {
+                            method: 'POST', headers: getHeaders(), body: JSON.stringify({ currentPassword, newPassword })
+                        });
+                        const data = await response.json();
+
+                        if (response.ok) {
+                            cpForm.reset();
+                            bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+                            showGlobalAlert(data.message || 'Password updated successfully.', 'success');
+                        } else {
+                            cpAlert.className = 'alert alert-danger';
+                            cpAlert.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${data.message || 'Failed to change password.'}`;
+                            cpAlert.classList.remove('d-none');
+                        }
+                    } catch (err) {
+                        cpAlert.className = 'alert alert-danger';
+                        cpAlert.textContent = 'Network error.';
+                        cpAlert.classList.remove('d-none');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            }
+
+            document.querySelectorAll('.toggle-password').forEach(button => {
+                button.addEventListener('click', function() {
+                    const input = document.getElementById(this.getAttribute('data-target'));
+                    const icon = this.querySelector('i');
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.classList.replace('fa-eye', 'fa-eye-slash');
+                    } else {
+                        input.type = 'password';
+                        icon.classList.replace('fa-eye-slash', 'fa-eye');
+                    }
+                });
+            });
+        });
+
+        function applyDateFilter() {
+            const filter = document.getElementById('dateRangeFilter').value;
+            const customCols = document.querySelectorAll('.custom-date-col');
+            if (filter === 'Custom') {
+                customCols.forEach(el => el.classList.remove('d-none'));
+            } else {
+                customCols.forEach(el => el.classList.add('d-none'));
+            }
+            loadProfileData(filter);
+        }
+
+        let allTasksProfile = [];
+
+        function formatHoursToHrsMins(totalHours) {
+            const totalMinutes = Math.floor((parseFloat(totalHours) || 0) * 60);
+            const h = Math.floor(totalMinutes / 60);
+            const m = totalMinutes % 60;
+            if (h === 0 && m === 0) return '0 Mins';
+            return h > 0 ? `${h} Hrs ${m} Mins` : `${m} Mins`;
+        }
+
+        function applyTaskFilter() {
+            const filter = document.getElementById('taskDateRangeFilter') ? document.getElementById('taskDateRangeFilter').value : 'LastMonth';
+            const customCols = document.querySelectorAll('.custom-task-date-col');
+            if (filter === 'Custom') {
+                customCols.forEach(el => el.classList.remove('d-none'));
+            } else {
+                customCols.forEach(el => el.classList.add('d-none'));
+            }
+            
+            const now = new Date();
+            let startDate = null;
+            let endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+            now.setHours(0, 0, 0, 0);
+
+            if (filter === 'Today') {
+                startDate = new Date(now);
+            } else if (filter === 'LastWeek') {
+                startDate = new Date(now);
+                startDate.setDate(now.getDate() - 7);
+            } else if (filter === 'Custom') {
+                const startRaw = document.getElementById('customTaskStartDate').value;
+                const endRaw = document.getElementById('customTaskEndDate').value;
+                if(startRaw) startDate = new Date(startRaw);
+                if(endRaw) {
+                    endDate = new Date(endRaw);
+                    endDate.setHours(23, 59, 59, 999);
+                }
+            } else { // LastMonth
+                startDate = new Date(now);
+                startDate.setMonth(now.getMonth() - 1);
+            }
+
+            let filteredTasks = allTasksProfile;
+            if (startDate || endDate) {
+                filteredTasks = allTasksProfile.filter(t => {
+                    const d = new Date(t.date);
+                    if (startDate && d < startDate) return false;
+                    if (endDate && d > endDate) return false;
+                    return true;
+                });
+            }
+
+            renderTasksTable(filteredTasks);
+        }
+        
+        function renderTasksTable(tasks) {
+            const taskBody = document.getElementById('profileTasksTableBody');
+            if(!tasks || tasks.length === 0) {
+                 taskBody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">No task history found</td></tr>`;
+            } else {
+                 taskBody.innerHTML = '';
+                 tasks.forEach(t => {
+                     const d = new Date(t.date).toLocaleDateString();
+                     const st = t.status === 'Completed' ? 'success' : (t.status === 'Pending' ? 'secondary' : 'primary');
+                     const dl = (t.actualStartTime && t.actualEndTime) ? `${t.actualStartTime.substring(0,5)} - ${t.actualEndTime.substring(0,5)}` : '--';
+                     
+                     let catHtml = '';
+                     if (t.category && t.subCategory) {
+                         catHtml = `<br><small class="text-primary">[${t.category} - ${t.subCategory}]</small>`;
+                     } else if (t.category) {
+                         catHtml = `<br><small class="text-primary">[${t.category}]</small>`;
+                     } else if (t.subCategory) {
+                         catHtml = `<br><small class="text-primary">[${t.subCategory}]</small>`;
+                     }
+
+                     const tr = document.createElement('tr');
+                     tr.innerHTML = `
+                         <td><span class="fw-bold text-muted">${d}</span></td>
+                         <td><span class="fw-bold">${t.taskDescription}</span>${catHtml}</td>
+                         <td><span class="badge bg-${st} px-3 py-2">${t.status}</span></td>
+                         <td><span class="text-muted fw-bold">${dl}</span></td>
+                     `;
+                     taskBody.appendChild(tr);
+                 });
+            }
+        }
+
+        function checkAuth() {
+            const token = localStorage.getItem('jwtToken');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const adminPanelBtn = document.getElementById('adminPanelBtn');
+            const homeBtn = document.getElementById('homeBtn');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+
+            if (token) {
+                if(logoutBtn) logoutBtn.classList.remove('d-none');
+                if(settingsBtn) settingsBtn.classList.remove('d-none');
+
+                try {
+                    const payloadBase64 = token.split('.')[1];
+                    const decodedJson = atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'));
+                    const payload = JSON.parse(decodedJson);
+                    const currentRole = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+
+                    if (currentRole === 'Admin' || currentRole === 'Manager') {
+                        if(adminPanelBtn) adminPanelBtn.classList.add('d-none');
+                        if(homeBtn) {
+                            homeBtn.classList.remove('d-none');
+                            homeBtn.href = '/Home/AdminDashboard';
+                        }
+                        if(notificationDropdown) notificationDropdown.classList.add('d-none');
+
+                        if (window.location.pathname.toLowerCase() === '/home/dashboard') {
+                            window.location.href = '/Home/AdminDashboard';
+                        }
+                    } else {
+                        if(homeBtn) {
+                            homeBtn.classList.remove('d-none');
+                            homeBtn.href = '/Home/Dashboard';
+                        }
+                        if(notificationDropdown) notificationDropdown.classList.remove('d-none');
+                    }
+                } catch(e) {}
+            } else {
+                if(logoutBtn) logoutBtn.classList.add('d-none');
+                if(settingsBtn) settingsBtn.classList.add('d-none');
+                if(adminPanelBtn) adminPanelBtn.classList.add('d-none');
+                if(homeBtn) homeBtn.classList.add('d-none');
+                if(notificationDropdown) notificationDropdown.classList.add('d-none');
+            }
+        }
+
+        async function loadProfileData(filterType = 'LastMonth') {
+            // First load tasks history so we can group them under shifts
+            let tasksData = [];
+            try {
+                const taskRes = await fetch('/api/Todo/MyTaskHistory', { headers: getHeaders() });
+                if(taskRes.ok) tasksData = await taskRes.json();
+                allTasksProfile = tasksData; // Save for JS filtering
+                
+                // Trigger initial filter rendering for tasks
+                applyTaskFilter();
+            } catch (e) {}
+
+            try {
+                let queryStr = '';
+                const now = new Date();
+                
+                if (filterType === 'Today') {
+                    queryStr = `?startDate=${now.toISOString()}&endDate=${now.toISOString()}`;
+                } else if (filterType === 'LastWeek') {
+                    const lastWeek = new Date(); lastWeek.setDate(now.getDate() - 7);
+                    queryStr = `?startDate=${lastWeek.toISOString()}&endDate=${now.toISOString()}`;
+                } else if (filterType === 'Custom') {
+                    const startRaw = document.getElementById('customStartDate').value;
+                    const endRaw = document.getElementById('customEndDate').value;
+                    if(startRaw) queryStr = `?startDate=${new Date(startRaw).toISOString()}`;
+                    if(endRaw) queryStr += (queryStr ? '&' : '?') + `endDate=${new Date(endRaw).toISOString()}`;
+                } else {
+                    const lastMonth = new Date(); lastMonth.setMonth(now.getMonth() - 1);
+                    queryStr = `?startDate=${lastMonth.toISOString()}&endDate=${now.toISOString()}`;
+                }
+
+                document.getElementById('attendanceAccordion').innerHTML = '';
+                const loadingMsg = document.getElementById('attendanceLoadingMsg');
+                loadingMsg.classList.remove('d-none');
+
+                const attRes = await fetch(`/api/Attendance/MyHistory${queryStr}`, { headers: getHeaders() });
+                const records = await attRes.json();
+
+                if (!records || records.length === 0) {
+                    document.getElementById('attendanceAccordion').innerHTML = `<div class="p-4 text-center text-muted">No attendance history found for this period.</div>`;
+                    return;
+                }
+
+                // Group by Date
+                const groupedByDay = {};
+                records.forEach(r => {
+                    const dateKey = new Date(r.timestamp).toLocaleDateString();
+                    if(!groupedByDay[dateKey]) groupedByDay[dateKey] = [];
+                    groupedByDay[dateKey].push(r);
+                });
+
+                let html = '';
+                let indexDay = 0;
+                for (const dateKey in groupedByDay) {
+                    const dailyShifts = groupedByDay[dateKey];
+                    const targetId = `collapseDay_${indexDay}`;
+                    
+                    let shiftsHtml = '';
+                    dailyShifts.forEach((shift, sIdx) => {
+                        const shiftStart = shift.checkInTime ? new Date(shift.checkInTime.endsWith('Z') ? shift.checkInTime : shift.checkInTime+'Z').toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '--';
+                        const shiftEnd = shift.checkOutTime ? new Date(shift.checkOutTime.endsWith('Z') ? shift.checkOutTime : shift.checkOutTime+'Z').toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : 'Active';
+                        
+                        let totalW = '--';
+                        if (shift.totalWorkingHours !== null && shift.totalWorkingHours !== undefined) {
+                            totalW = formatHoursToHrsMins(shift.totalWorkingHours);
+                        }
+                        
+                        const shiftTasks = tasksData.filter(t => t.attendanceRecordId === shift.id);
+                        let tasksHtml = '';
+                        if (shiftTasks.length === 0) {
+                            tasksHtml = `<div class="text-muted small ms-4 mb-2"><i class="fa-solid fa-info-circle"></i> No completed tasks assigned to this shift.</div>`;
+                        } else {
+                            tasksHtml = `<ul class="list-group list-group-flush ms-4 mb-2 border rounded shadow-sm">
+                                ${shiftTasks.map(t => `<li class="list-group-item d-flex justify-content-between align-items-center py-2 bg-transparent border-secondary border-bottom">
+                                    <span><i class="fa-solid fa-check text-success me-2"></i> ${t.taskDescription} <small class="text-muted d-block">${t.taskDetails||''}</small></span>
+                                    <span class="badge bg-secondary font-monospace">${t.actualStartTime?t.actualStartTime.substring(0,5):'--'} - ${t.actualEndTime?t.actualEndTime.substring(0,5):'--'}</span>
+                                </li>`).join('')}
+                            </ul>`;
+                        }
+
+                        const shiftTargetId = `collapseShift_${indexDay}_${sIdx}`;
+                        shiftsHtml += `
+                            <div class="accordion-item mb-2 border border-secondary rounded shadow-sm bg-transparent">
+                                <h2 class="accordion-header" id="heading_${shiftTargetId}">
+                                    <button class="accordion-button collapsed p-3 fw-bold bg-transparent" type="button" data-bs-toggle="collapse" data-bs-target="#${shiftTargetId}">
+                                        <i class="fa-solid fa-${shift.workMode==='Office'?'building':'house'} text-primary me-2"></i> 
+                                        Shift: <span class="ms-2 font-monospace badge bg-secondary text-white border border-secondary">${shiftStart} - ${shiftEnd}</span> 
+                                        <span class="badge bg-${shift.isSuccessful?'success':'danger'} ms-3">${shift.isSuccessful?'Valid':'Flagged'}</span>
+                                        <span class="ms-auto text-success border border-success px-2 py-1 rounded small"><i class="fa-solid fa-stopwatch"></i> ${totalW}</span>
+                                    </button>
+                                </h2>
+                                <div id="${shiftTargetId}" class="accordion-collapse collapse" data-bs-parent="#collapseContainer_${targetId}">
+                                    <div class="accordion-body bg-transparent p-3 border-top border-secondary">
+                                        <h6 class="fw-bold mb-2 text-secondary"><i class="fa-solid fa-list-check"></i> Shift Tasks</h6>
+                                        ${tasksHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `
+                        <div class="accordion-item border-0 mb-3 bg-transparent">
+                            <h2 class="accordion-header" id="heading_${targetId}">
+                                <button class="accordion-button collapsed shadow-sm rounded-3 fw-bold p-3" type="button" data-bs-toggle="collapse" data-bs-target="#${targetId}">
+                                    <i class="fa-regular fa-calendar-days me-2"></i> ${dateKey}
+                                    <span class="badge bg-secondary text-white ms-3">${dailyShifts.length} Shift(s)</span>
+                                </button>
+                            </h2>
+                            <div id="${targetId}" class="accordion-collapse collapse mt-2" data-bs-parent="#attendanceAccordion">
+                                <div class="accordion-body p-0 bg-transparent" id="collapseContainer_${targetId}">
+                                    ${shiftsHtml}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    indexDay++;
+                }
+                
+                document.getElementById('attendanceAccordion').innerHTML = html;
+
+            } catch (e) {
+                console.error(e);
+            } finally {
+                const loadingMsg = document.getElementById('attendanceLoadingMsg');
+                if (loadingMsg) loadingMsg.classList.add('d-none');
+            }
+        }
+
+        // Initialize with default filter
+        window.addEventListener('load', () => applyDateFilter());
+    </script>
+}
